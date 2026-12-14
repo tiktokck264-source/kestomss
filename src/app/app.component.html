@@ -1,0 +1,104 @@
+@if (auth.loading()) {
+  <main class="state-screen"><div class="stars"></div><span class="loader"></span><p>Подключаемся к дневнику…</p></main>
+} @else if (!auth.isAuthenticated()) {
+  <main class="auth-screen">
+    <div class="stars"></div>
+    <section class="auth-card">
+      <div class="auth-brand"><span class="brand-mark">К</span><strong>КЭСТОМС</strong></div>
+      <p class="eyebrow">Электронный дневник · 6 А</p>
+      <h1>{{ registerMode() ? 'Создать аккаунт' : 'С возвращением!' }}</h1>
+      <p class="auth-subtitle">{{ registerMode() ? 'Зарегистрируйтесь, чтобы открыть свой дневник' : 'Войдите, чтобы увидеть расписание и домашние задания' }}</p>
+      <form (ngSubmit)="submitAuth()">
+        @if (registerMode()) {
+          <label>Имя и фамилия<input name="fullName" [(ngModel)]="fullName" required autocomplete="name" placeholder="Алексей Петров"></label>
+        }
+        <label>Email<input name="email" [(ngModel)]="email" type="email" required autocomplete="email" placeholder="name@example.com"></label>
+        <label>Пароль<input name="password" [(ngModel)]="password" type="password" required minlength="6" [autocomplete]="registerMode() ? 'new-password' : 'current-password'" placeholder="Минимум 6 символов"></label>
+        @if (errorMessage()) { <p class="form-message error">{{ errorMessage() }}</p> }
+        @if (authMessage()) { <p class="form-message success">{{ authMessage() }}</p> }
+        <button class="next-btn primary-button" type="submit" [disabled]="authBusy">{{ authBusy ? 'Подождите…' : (registerMode() ? 'Зарегистрироваться' : 'Войти') }}</button>
+      </form>
+      <button class="mode-button" (click)="registerMode.set(!registerMode()); errorMessage.set(''); authMessage.set('')">{{ registerMode() ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться' }}</button>
+    </section>
+  </main>
+} @else {
+  <div class="app-shell">
+    <div class="stars"></div>
+    <header class="site-header">
+      <div class="brand-lockup"><span class="brand-mark">К</span><div><strong>КЭСТОМС</strong><small>кастомизация ыыы</small></div></div>
+      <nav class="main-nav">
+        @for (item of sections(); track item) {
+          <button [class.active]="activeSection() === item" (click)="selectSection(item)">{{ item === 'Задания' ? 'Домашка' : (item === 'Успеваемость' ? 'Оценки' : item) }}</button>
+        }
+      </nav>
+      <div class="user-actions"><span class="user-name">{{ displayName() }}</span><button class="logout-btn" (click)="signOut()" title="Выйти">Выйти ↗</button></div>
+    </header>
+
+    <main class="page-content">
+      @if (errorMessage()) { <div class="data-error"><span>{{ errorMessage() }}</span><button (click)="loadData()">Повторить</button></div> }
+      @if (dataLoading()) { <div class="loading-bar"></div> }
+
+      @if (activeSection() === 'Главная') {
+        <section class="welcome-hero">
+          <p class="eyebrow">Электронный дневник · 6 А</p>
+          <h1>КЭСТОМС</h1>
+          <div class="subtitle">кастомизация ыыы</div>
+          <p class="hero-note">Твой школьный дневник — расписание, домашние задания и успеваемость в одном месте.</p>
+          <div class="scroll-hint">▾</div>
+        </section>
+        <section class="content-section">
+          <h2 class="reveal">Первая глава</h2>
+          <div class="card reveal"><b>Добро пожаловать, {{ displayName() }}!</b><p>Пока приколов будет не много — но самое важное уже здесь.</p><div class="quick-stats"><span>Уроков сегодня: <b>{{ todayLessons().length }}</b></span><span>Заданий осталось: <b>{{ pendingAssignments().length }}</b></span><span>Средний балл: <b>{{ averageGrade() }}</b></span></div></div>
+        </section>
+        <section class="content-section">
+          <h2 class="reveal">Вторая глава</h2>
+          <div class="card reveal"><p>Здесь находятся расписание, домашние задания и оценки. Данные синхронизируются с твоим аккаунтом.</p><div class="button-row"><button class="next-btn" (click)="selectSection('Расписание')">Расписание</button><button class="next-btn" (click)="selectSection('Задания')">Домашка</button></div></div>
+        </section>
+      } @else if (activeSection() === 'Расписание') {
+        <section class="page-heading"><p class="eyebrow">Твой учебный план</p><h1>Расписание</h1><div class="subtitle">расписание для 6 А ♡</div></section>
+        <section class="content-section">
+          <h2 class="reveal">Учебная неделя</h2>
+          <div class="days-grid reveal">@for (day of weekDays(); track day.key) { <button [class.active]="selectedDay() === day.key" (click)="selectedDay.set(day.key)"><small>{{ day.short }}</small><strong>{{ day.date }}</strong></button> }</div>
+        </section>
+        <section class="content-section">
+          <h2 class="reveal">Расписание уроков</h2>
+          <div class="table-wrap reveal"><table class="schedule-table"><thead><tr><th>Время</th><th>Предмет</th><th>Учитель</th><th>Кабинет</th></tr></thead><tbody>
+            @for (lesson of selectedLessons(); track lesson.id; let i = $index) {
+              <tr><td class="lesson-num">{{ i + 1 }}<br><span class="time">{{ lessonTime(lesson.starts_at) }}</span></td><td>{{ lesson.subject }}</td><td>{{ lesson.teacher || '—' }}</td><td>{{ lesson.room || '—' }}</td></tr>
+            } @empty { <tr><td colspan="4" class="empty-cell">В этот день уроков нет</td></tr> }
+          </tbody></table></div>
+        </section>
+        <footer><button class="next-btn" (click)="selectSection('Главная')">На главную</button><div class="footer-copy">© 2026 · создано легендой</div></footer>
+      } @else if (activeSection() === 'Задания') {
+        <section class="page-heading"><p class="eyebrow">Всё важное по предметам</p><h1>Домашка</h1><div class="subtitle">домашнее задание для 6 А ♡</div></section>
+        <section class="content-section">
+          <h2 class="reveal">Домашка по дням</h2>
+          <div class="card reveal homework-card">
+            <div class="homework-summary">Выполнено {{ completedCount() }} из {{ assignments().length }} заданий</div>
+            @for (task of assignments(); track task.id) {
+              <article class="homework-item" [class.done]="task.completed">
+                <button class="task-check" (click)="toggleAssignment(task)" [attr.aria-label]="task.completed ? 'Отметить невыполненным' : 'Отметить выполненным'">@if (task.completed) { ✓ }</button>
+                <div><span class="subject">{{ task.subject }}</span><strong>{{ task.title }}</strong><small>{{ dueText(task.due_at) }}</small></div>
+              </article>
+            } @empty { <p class="no-hw">Домашних заданий пока нет.</p> }
+          </div>
+        </section>
+        <footer><button class="next-btn" (click)="selectSection('Расписание')">Расписание</button><button class="next-btn" (click)="selectSection('Главная')">На главную</button><div class="footer-copy">© 2026 · создано легендой</div></footer>
+      } @else if (activeSection() === 'Успеваемость') {
+        <section class="page-heading"><p class="eyebrow">Твои результаты</p><h1>Оценки</h1><div class="subtitle">успеваемость для 6 А ♡</div></section>
+        <section class="content-section">
+          <h2 class="reveal">Средний балл</h2>
+          <div class="card reveal grade-summary"><strong>{{ averageGrade() }}</strong><span>по всем оценкам · {{ grades().length }} оценок</span></div>
+        </section>
+        <section class="content-section">
+          <h2 class="reveal">Оценки по предметам</h2>
+          <div class="card reveal grade-list">@for (grade of grades(); track grade.id) { <article><span class="subject">{{ grade.subject }}</span><strong>{{ grade.value }}</strong><small>{{ grade.work_type || 'Работа' }} · {{ dueText(grade.received_at) }}</small></article> } @empty { <p class="no-hw">Оценок пока нет.</p> }</div>
+        </section>
+      } @else {
+        <section class="page-heading"><p class="eyebrow">Управление</p><h1>Администрирование</h1><div class="subtitle">панель управления дневником</div></section>
+        <section class="content-section admin-wrap"><app-admin-page /></section>
+      }
+    </main>
+    <footer class="global-footer"><div class="footer-copy">© 2026 · КЭСТОМС</div></footer>
+  </div>
+}

@@ -1,0 +1,27 @@
+<section class="admin-header">
+  <div><p>Панель администратора</p><h2>Управление дневником</h2></div>
+  <label>Ученик<select [(ngModel)]="selectedUserId" (ngModelChange)="loadStudentData()"><option value="" disabled>Выберите ученика</option>@for (student of students(); track student.id) { <option [value]="student.id">{{ student.full_name }} · {{ student.class_name || 'без класса' }}</option> }</select></label>
+</section>
+@if (error()) { <div class="admin-error">{{ error() }}</div> }
+@if (loading()) { <div class="admin-loading">Загрузка данных…</div> }
+@if (!loading() && students().length === 0) { <div class="admin-empty"><h3>Ученики не найдены</h3><p>Зарегистрируйте хотя бы один аккаунт с ролью student.</p></div> }
+@if (selectedUserId) {
+  <nav class="admin-tabs"><button [class.active]="tab() === 'schedule'" (click)="tab.set('schedule'); cancelEdit()">Расписание</button><button [class.active]="tab() === 'assignments'" (click)="tab.set('assignments'); cancelEdit()">Домашние задания</button><button [class.active]="tab() === 'grades'" (click)="tab.set('grades'); cancelEdit()">Оценки</button></nav>
+  <div class="admin-grid">
+    <section class="admin-form">
+      <h3>{{ editingId ? 'Редактировать запись' : 'Добавить запись' }}</h3>
+      @if (tab() === 'schedule') {
+        <form (ngSubmit)="saveLesson()"><label>Предмет<input [(ngModel)]="lesson.subject" name="lessonSubject" required></label><div class="form-row"><label>Учитель<input [(ngModel)]="lesson.teacher" name="teacher"></label><label>Кабинет<input [(ngModel)]="lesson.room" name="room"></label></div><label>Начало<input type="datetime-local" [(ngModel)]="lesson.starts_at" name="startsAt" required></label><label>Окончание<input type="datetime-local" [(ngModel)]="lesson.ends_at" name="endsAt"></label><label>Цвет<input type="color" [(ngModel)]="lesson.color" name="color"></label><div class="form-actions"><button class="save" [disabled]="saving()">Сохранить</button>@if (editingId) { <button type="button" (click)="cancelEdit()">Отмена</button> }</div></form>
+      } @else if (tab() === 'assignments') {
+        <form (ngSubmit)="saveAssignment()"><label>Предмет<input [(ngModel)]="assignment.subject" name="assignmentSubject" required></label><label>Задание<input [(ngModel)]="assignment.title" name="title" required></label><label>Описание<textarea [(ngModel)]="assignment.description" name="description"></textarea></label><label>Срок<input type="datetime-local" [(ngModel)]="assignment.due_at" name="dueAt"></label><label class="checkbox"><input type="checkbox" [(ngModel)]="assignment.completed" name="completed"> Выполнено</label><div class="form-actions"><button class="save" [disabled]="saving()">Сохранить</button>@if (editingId) { <button type="button" (click)="cancelEdit()">Отмена</button> }</div></form>
+      } @else {
+        <form (ngSubmit)="saveGrade()"><label>Предмет<input [(ngModel)]="grade.subject" name="gradeSubject" required></label><label>Оценка<input type="number" min="1" max="5" step="0.01" [(ngModel)]="grade.value" name="value" required></label><label>Тип работы<input [(ngModel)]="grade.work_type" name="workType" placeholder="Контрольная работа"></label><label>Дата<input type="date" [(ngModel)]="grade.received_at" name="receivedAt" required></label><div class="form-actions"><button class="save" [disabled]="saving()">Сохранить</button>@if (editingId) { <button type="button" (click)="cancelEdit()">Отмена</button> }</div></form>
+      }
+    </section>
+    <section class="admin-list">
+      @if (tab() === 'schedule') { @for (item of lessons(); track item.id) { <article><div><span>{{ formatDate(item.starts_at) }}</span><strong>{{ item.subject }}</strong><small>{{ item.teacher || 'Учитель не указан' }} · {{ item.room || 'без кабинета' }}</small></div><div><button (click)="editLesson(item)">Изменить</button><button class="danger" (click)="remove('lessons', item.id)">Удалить</button></div></article> } @empty { <p>Уроков пока нет</p> } }
+      @if (tab() === 'assignments') { @for (item of assignments(); track item.id) { <article><div><span>{{ item.due_at ? formatDate(item.due_at) : 'Без срока' }}</span><strong>{{ item.subject }} — {{ item.title }}</strong><small>{{ item.completed ? 'Выполнено' : 'Не выполнено' }}</small></div><div><button (click)="editAssignment(item)">Изменить</button><button class="danger" (click)="remove('assignments', item.id)">Удалить</button></div></article> } @empty { <p>Заданий пока нет</p> } }
+      @if (tab() === 'grades') { @for (item of grades(); track item.id) { <article><div><span>{{ formatDate(item.received_at) }}</span><strong>{{ item.subject }} — {{ item.value }}</strong><small>{{ item.work_type || 'Тип работы не указан' }}</small></div><div><button (click)="editGrade(item)">Изменить</button><button class="danger" (click)="remove('grades', item.id)">Удалить</button></div></article> } @empty { <p>Оценок пока нет</p> } }
+    </section>
+  </div>
+}
