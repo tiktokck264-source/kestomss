@@ -103,28 +103,146 @@ export class AppComponent {
     try { await this.auth.signOut(); } catch (error) { this.errorMessage.set(this.errorText(error)); }
   }
 
-  async loadData(): Promise<void> {
-    if (this.dataLoading()) return;
-    this.dataLoading.set(true);
-    this.errorMessage.set('');
-    const days = this.weekDays();
-    const from = new Date(`${days[0].key}T00:00:00`);
-    const to = new Date(from);
-    to.setDate(to.getDate() + 7);
-    try {
-      const [profile, lessons, assignments, grades] = await Promise.all([
-        this.diary.getProfile(), this.diary.getLessons(from, to), this.diary.getAssignments(), this.diary.getGrades(),
-      ]);
-      this.profile.set(profile);
-      this.lessons.set(lessons);
-      this.assignments.set(assignments);
-      this.grades.set(grades);
-    } catch (error) {
-      this.errorMessage.set(this.errorText(error));
-    } finally {
-      this.dataLoading.set(false);
+  
+async loadData(): Promise<void> {
+  if (this.dataLoading()) return;
+
+  this.dataLoading.set(true);
+  this.errorMessage.set('');
+
+  const days = this.weekDays();
+
+  try {
+    const [profile, assignments, grades] = await Promise.all([
+      this.diary.getProfile(),
+      this.diary.getAssignments(),
+      this.diary.getGrades(),
+    ]);
+
+    this.profile.set(profile);
+    this.assignments.set(assignments);
+    this.grades.set(grades);
+
+    const mondaySchedule = [
+      { subject: 'ОВП', room: '21' },
+      { subject: 'Биология', room: '22' },
+      { subject: 'Русский язык', room: '18/16/29' },
+      { subject: 'Англ. язык', room: '23' },
+      { subject: 'Физкультура', room: null },
+      { subject: 'География', room: '25' },
+      { subject: 'Математика', room: '20' },
+    ];
+
+    const tuesdaySchedule = [
+      { subject: 'ИЗО', room: '11' },
+      { subject: 'История', room: '17' },
+      { subject: 'Русский язык', room: '18/16/29' },
+      { subject: 'Литература', room: '29' },
+      { subject: 'Математика', room: '20' },
+      { subject: '—', room: null },
+      { subject: 'Русский язык (угл.)', room: '18' },
+    ];
+
+    const wednesdaySchedule = [
+      { subject: 'Литература', room: '29' },
+      { subject: 'Русский язык', room: '18/16/29' },
+      { subject: 'Труд', room: '1/11' },
+      { subject: 'Труд', room: '1/11' },
+      { subject: 'Англ. язык', room: '23' },
+      { subject: 'Математика', room: '20' },
+    ];
+
+    const thursdaySchedule = [
+      { subject: '—', room: null },
+      { subject: 'История', room: '17' },
+      { subject: 'Русский язык', room: '18/16/29' },
+      { subject: 'Музыка', room: '21' },
+      { subject: 'Математика', room: '20' },
+      { subject: 'Русский язык', room: '18/16/29' },
+      { subject: 'РМГ', room: '11' },
+      { subject: 'Русский язык (угл.)', room: '18' },
+    ];
+
+    const fridaySchedule = [
+      { subject: '—', room: null },
+      { subject: 'Физкультура', room: null },
+      { subject: 'Литература', room: '29' },
+      { subject: 'Русский язык', room: '18/16/29' },
+      { subject: 'История', room: '17' },
+      { subject: 'Математика', room: '20' },
+      { subject: 'Кл. час', room: '11' },
+    ];
+
+    const mondayTimes = [
+      ['09:20', '10:00'],
+      ['10:15', '10:55'],
+      ['11:10', '11:50'],
+      ['12:05', '12:45'],
+      ['13:00', '13:40'],
+      ['13:55', '14:35'],
+      ['14:45', '15:25'],
+    ];
+
+    const weekdayTimes = [
+      ['08:45', '09:25'],
+      ['09:40', '10:20'],
+      ['10:35', '11:15'],
+      ['11:30', '12:10'],
+      ['12:25', '13:05'],
+      ['13:20', '14:00'],
+      ['14:10', '14:50'],
+      ['15:00', '15:40'],
+    ];
+
+    const schedules: Record<number, typeof mondaySchedule> = {
+      1: mondaySchedule,
+      2: tuesdaySchedule,
+      3: wednesdaySchedule,
+      4: thursdaySchedule,
+      5: fridaySchedule,
+    };
+
+    const localLessons: Lesson[] = [];
+
+    for (const day of days) {
+      const date = new Date(`${day.key}T12:00:00`);
+      const weekday = date.getDay();
+
+      const schedule = schedules[weekday];
+      if (!schedule) continue;
+
+      const times = weekday === 1 ? mondayTimes : weekdayTimes;
+
+      schedule.forEach((lesson, index) => {
+        const time = times[index];
+
+        localLessons.push({
+          id: `${day.key}-${index + 1}`,
+          user_id: profile?.id ?? '',
+          subject: lesson.subject,
+          teacher: null,
+          room: lesson.room,
+          starts_at: new Date(
+            `${day.key}T${time[0]}:00`
+          ).toISOString(),
+          ends_at: new Date(
+            `${day.key}T${time[1]}:00`
+          ).toISOString(),
+          color: null,
+          created_at: new Date().toISOString(),
+        });
+      });
     }
+
+    this.lessons.set(localLessons);
+
+  } catch (error) {
+    this.errorMessage.set(this.errorText(error));
+  } finally {
+    this.dataLoading.set(false);
   }
+}
+
 
   async toggleAssignment(item: Assignment): Promise<void> {
     const previous = item.completed;
