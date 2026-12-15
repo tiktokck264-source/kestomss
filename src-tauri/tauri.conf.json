@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Дневник",
+  "productName": "KESTOMS",
   "version": "0.1.0",
   "identifier": "ru.kestoms.diary",
   "build": {
